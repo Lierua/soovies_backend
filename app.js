@@ -12,3 +12,8 @@ app.get("/", (req, res) => {
 app.listen(port, () => {
   console.log(`Example app listening on port ${port}`);
 });
+
+///////// MOVIES BACKEND ////////////
+import moviesRouter from "./backend/routers/moviesRouter.js";
+
+app.use("/movies", moviesRouter);
