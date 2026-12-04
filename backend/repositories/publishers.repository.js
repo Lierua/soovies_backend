@@ -1,0 +1,80 @@
+import pool from "../../db.js";
+
+export const getAll = async () => {
+  const result = await pool.query(/*sql*/ `
+      SELECT publisher_id as "id", publisher_name as "Publisher", country
+      FROM public.publishers
+      ORDER BY publisher_id ASC
+    `);
+
+  if (!result) {
+    return null;
+  }
+
+  return result.rows;
+};
+
+export async function getById(id) {
+  const one = await pool.query(
+    /*sql*/ `
+    SELECT p.publisher_id AS "publisher", p.country, m.movie_name AS "movie" 
+    FROM public.publishers p
+    LEFT JOIN public.movies m ON p.publisher_id = m.publisher_id
+    WHERE p.publisher_id = $1
+    ORDER BY p.publisher_id ASC`,
+    [id],
+  );
+
+  if (one.rowCount === 0) {
+    return null;
+  } else {
+    return one.rows;
+  }
+}
+
+export async function create(data) {
+  const one = await pool.query(
+    /*sql*/
+    `INSERT INTO public.publishers
+        (publisher_name,country)
+       VALUES ($1, $2)
+       RETURNING *;`,
+    [data.publisher_name, data.country],
+  );
+  if (one.rowCount === 0) {
+    return null;
+  } else {
+    return one.rows[0];
+  }
+}
+
+export async function update(id, publisher) {
+  const one = await pool.query(
+    /*sql*/
+    `UPDATE public.publishers
+        SET publisher_name=$1 ,country=$2
+        WHERE publisher_id = $3
+       RETURNING *`,
+    [publisher.publisher_name, publisher.country, id],
+  );
+  if (one.rowCount === 0) {
+    return null;
+  } else {
+    return one.rows[0];
+  }
+}
+
+export async function deleteById(id) {
+  const one = await pool.query(
+    /*sql*/
+    `DELETE FROM public.publishers
+        WHERE id = $1
+       RETURNING id`,
+    [id],
+  );
+  if (one.rowCount === 0) {
+    return null;
+  } else {
+    return one.rows[0];
+  }
+}
