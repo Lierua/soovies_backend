@@ -1,4 +1,7 @@
+import asyncHandler from "../../utilityFuntions/asyncHandler.js";
 import * as publishersRepository from "../repositories/publishers.repository.js";
+import HTTPError from "../../errorhandling/HTTPError.js";
+import UpdatePublisherDto from "../../dtos/updatePublisher.dto.js";
 
 export const getAllPublishers = async (req, res) => {
   const publishers = await publishersRepository.getAll();
@@ -20,29 +23,34 @@ export const getSinglePublisher = async (req, res) => {
   }
 };
 
-export const createPublisher = async (req, res) => {
+export const createPublisher = asyncHandler(async (req, res) => {
   const body = req.body;
 
   const publisher = await publishersRepository.create(body);
 
   if (publisher) {
     return res.status(200).json(publisher);
-  } else {
-    res.sendStatus(404);
   }
-};
 
-export const updatePublisher = async (req, res) => {
+  throw new HTTPError(404, "Couldn't create new Publisher");
+});
+
+export const updatePublisher = asyncHandler(async (req, res) => {
   const body = req.body;
-  const { id } = req.params;
+  const id = req.params.id;
 
-  const publisher = await publishersRepository.update(id, body);
-  if (!publisher) {
-    return res.sendStatus(404);
+  const oldPublisher = publishersRepository.getById(id);
+
+  if (!oldPublisher) {
+    throw new HTTPError(404, "Publisher not found");
   }
+
+  const publisherBody = UpdatePublisherDto.parse(body);
+
+  const publisher = await publishersRepository.update(id, publisherBody);
 
   return res.status(200).json(publisher);
-};
+});
 
 export const deletePublisher = async (req, res) => {
   const id = req.params.id;

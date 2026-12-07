@@ -22,7 +22,7 @@ app.use("/movies", moviesRouter);
 ///////// PUBLISCHER BACKEND ////////////
 import publishersRouter from "./backend/routers/publishers.router.js";
 
-app.use("/publisher", publishersRouter);
+app.use("/publishers", publishersRouter);
 
 ///////// USER BACKEND ////////////
 import userRouter from "./backend/routers/user.router.js";
@@ -30,6 +30,6 @@ import userRouter from "./backend/routers/user.router.js";
 app.use("/user", userRouter);
 
 ///////// GENRE BACKEND ////////////
-import genreRouter from "./backend/routers/genre.router.js";
+import genresRouter from "./backend/routers/genres.routers.js";
 
-app.use("/genre", genreRouter);
+app.use("/genres", genresRouter);

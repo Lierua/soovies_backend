@@ -3,16 +3,14 @@ import * as publishersController from "../controllers/publishers.controller.js";
 
 const publishersRouter = express();
 
-publishersRouter.get("/publishers", publishersController.getAllPublishers);
+publishersRouter.get("/", publishersController.getAllPublishers);
 
-publishersRouter.get("/publishers/:id", publishersController.getSinglePublisher);
+publishersRouter.get("/:id", publishersController.getSinglePublisher);
 
-publishersRouter.post("/publishers", publishersController.createPublisher);
+publishersRouter.post("/", publishersController.createPublisher);
 
-publishersRouter.put("/publishers/:id", publishersController.updatePublisher);
+publishersRouter.put("/:id", publishersController.updatePublisher);
 
-publishersRouter.delete("/publishers/:id", publishersController.deletePublisher);
-
-
+publishersRouter.delete("/:id", publishersController.deletePublisher);
 
 export default publishersRouter;

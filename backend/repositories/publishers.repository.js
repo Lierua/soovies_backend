@@ -68,8 +68,8 @@ export async function deleteById(id) {
   const one = await pool.query(
     /*sql*/
     `DELETE FROM public.publishers
-        WHERE id = $1
-       RETURNING id`,
+        WHERE publisher_id = $1
+       RETURNING publisher_id`,
     [id],
   );
   if (one.rowCount === 0) {
