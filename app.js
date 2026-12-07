@@ -25,11 +25,11 @@ import publishersRouter from "./backend/routers/publishers.router.js";
 app.use("/publisher", publishersRouter);
 
 ///////// USER BACKEND ////////////
-/* import userRouter from "./backend/routers/user.router.js";
+import userRouter from "./backend/routers/user.router.js";
 
-app.use("/user", userRouter); */
+app.use("/user", userRouter);
 
 ///////// GENRE BACKEND ////////////
-/* import genreRouter from "./backend/routers/genre.router.js";
+import genreRouter from "./backend/routers/genre.router.js";
 
-app.use("/genre", genreRouter); */
+app.use("/genre", genreRouter);
