@@ -20,6 +20,8 @@ const UpdateMovieDto = z.object({
     .max(9999, { message: "Year must be 4 digits" }),
 
   publisher_id: z.number().int().positive(),
+
+  genre_ids: z.array(z.number().int().positive()).default([]),
 });
 
 export default UpdateMovieDto;
