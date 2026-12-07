@@ -1,41 +1,53 @@
 import pool from "../../db.js";
 
 export const getAll = async (query) => {
+  const page = query.page || 1;
+  const limit = query.amount || 20;
+  const offset = (page - 1) * limit;
+  const sort = "movies.movie_name";
+  const order = query.order ? "ASC" : "DESC";
+  const search = query.search || "";
+
   const result = await pool.query(
     `
-    SELECT 
-      movies.movie_id AS id,
-      movies.movie_name AS "Movie",
-      publishers.publisher_name AS "Publisher",
-      movies.duration AS "Duration",
-      movies.release_year AS "Release",
+  SELECT 
+    movies.movie_name AS "Movie",
+    publishers.publisher_name AS "Publisher",
+    movies.duration AS "Duration",
+    movies.release_year AS "Release",
 
-      COALESCE(
-        json_agg(genres.genre_name) 
+    COALESCE(
+      json_agg(genres.genre_name)
         FILTER (WHERE genres.genre_id IS NOT NULL),
-        '[]'::json
-      ) AS "Genres"
+      '[]'::json
+    ) AS "Genres"
 
-    FROM movies
+  FROM movies
 
-    LEFT JOIN publishers 
-      ON publishers.publisher_id = movies.publisher_id
+  LEFT JOIN publishers
+    ON publishers.publisher_id = movies.publisher_id
 
-    LEFT JOIN movie_genres
-      ON movie_genres.movie_id = movies.movie_id
+  LEFT JOIN movie_genres
+    ON movie_genres.movie_id = movies.movie_id
 
-    LEFT JOIN genres
-      ON genres.genre_id = movie_genres.genre_id
+  LEFT JOIN genres
+    ON genres.genre_id = movie_genres.genre_id
 
-    GROUP BY
-      movies.movie_id,
-      movies.movie_name,
-      publishers.publisher_name,
-      movies.duration,
-      movies.release_year
+  WHERE movies.movie_name ILIKE $1
 
-    ORDER BY movies.movie_id ASC
-    `,
+  GROUP BY
+    movies.movie_id,
+    movies.movie_name,
+    publishers.publisher_name,
+    movies.duration,
+    movies.release_year
+
+  ORDER BY ${sort} ${order}
+
+  LIMIT ${limit}
+  OFFSET ${offset}
+  `,
+    [`%${search}%`],
   );
 
   return result.rows;

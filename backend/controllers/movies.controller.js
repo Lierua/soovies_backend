@@ -1,6 +1,6 @@
 import movieDto from "../../dtos/movies.dto.js";
 import HTTPError from "../../errorhandling/HTTPError.js";
-import asyncHandler from "../../utilityFuntions/asyncHandler.js";
+import asyncHandler from "../../utilityFunctions/asyncHandler.js";
 import {
   getAll,
   ByID,
