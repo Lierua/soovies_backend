@@ -1,0 +1,132 @@
+import pool from "../../db.js";
+
+export const getAll = async (query) => {
+  const result = await pool.query(
+    `
+    SELECT 
+      movies.movie_id AS id,
+      movies.movie_name AS "Movie",
+      publishers.publisher_name AS "Publisher",
+      movies.duration AS "Duration",
+      movies.release_year AS "Release",
+
+      COALESCE(
+        json_agg(genres.genre_name) 
+        FILTER (WHERE genres.genre_id IS NOT NULL),
+        '[]'::json
+      ) AS "Genres"
+
+    FROM movies
+
+    LEFT JOIN publishers 
+      ON publishers.publisher_id = movies.publisher_id
+
+    LEFT JOIN movie_genres
+      ON movie_genres.movie_id = movies.movie_id
+
+    LEFT JOIN genres
+      ON genres.genre_id = movie_genres.genre_id
+
+    GROUP BY
+      movies.movie_id,
+      movies.movie_name,
+      publishers.publisher_name,
+      movies.duration,
+      movies.release_year
+
+    ORDER BY movies.movie_id ASC
+    `,
+  );
+
+  return result.rows;
+};
+
+export const ByID = async (id) => {
+  const result = await pool.query(
+    `    SELECT 
+      movies.movie_id AS id,
+      movies.movie_name AS "Movie",
+      publishers.publisher_name AS "Publisher",
+      movies.duration AS "Duration",
+      movies.release_year AS "Release",
+
+      COALESCE(
+        json_agg(genres.genre_name) 
+        FILTER (WHERE genres.genre_id IS NOT NULL),
+        '[]'::json
+      ) AS "Genres"
+
+    FROM movies
+          LEFT JOIN publishers 
+      ON publishers.publisher_id = movies.publisher_id
+
+    LEFT JOIN movie_genres
+      ON movie_genres.movie_id = movies.movie_id
+
+    LEFT JOIN genres
+      ON genres.genre_id = movie_genres.genre_id
+      
+    WHERE movies.movie_id = $1
+
+    GROUP BY
+      movies.movie_id,
+      movies.movie_name,
+      publishers.publisher_name,
+      movies.duration,
+      movies.release_year
+
+      ORDER BY movies.movie_id ASC`,
+    [id],
+  );
+
+  return result.rows[0] ?? null;
+};
+
+export const create = async (body) => {
+  const client = await pool.connect();
+
+  try {
+    const movieResult = await client.query(
+      `
+        INSERT INTO movies
+          (movie_name, release_year, duration, publisher_id)
+        VALUES ($1, $2, $3, $4)
+        RETURNING movie_id, movie_name, release_year, duration, publisher_id
+      `,
+      [body.movie_name, body.release_year, body.duration, body.publisher_id],
+    );
+
+    const movie = movieResult.rows[0];
+
+    for (const genreId of body.genre_ids) {
+      await client.query(
+        `
+          INSERT INTO movie_genres
+            (movie_id, genre_id)
+          VALUES ($1, $2)
+        `,
+        [movie.movie_id, genreId],
+      );
+    }
+
+    return movie;
+  } catch (error) {
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+export const update = async (body, id) => {
+  const result = await pool.query(
+    `
+      UPDATE movies
+      SET movie_name = $1, release_year = $2, duration = $3, publisher_id = $4
+      WHERE movie_id = $5
+      RETURNING movie_name, release_year, duration, publisher_id
+    `,
+    [body.movie_name, body.release_year, body.duration, body.publisher_id, id],
+  );
+
+  return result.rows[0];
+};
