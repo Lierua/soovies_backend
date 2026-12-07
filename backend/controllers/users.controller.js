@@ -1,7 +1,7 @@
 import { updateUsersDto } from "../../dtos/updateUsers.dto.js";
 import { createUsersDto } from "../../dtos/createUsers.dto.js";
 import HTTPError from "../../errorhandling/HTTPError.js";
-import asyncHandler from "../../utilityFuntions/asyncHandler.js";
+import asyncHandler from "../../utilityFunctions/asyncHandler.js";
 import * as usersRepository from "../repositories/users.repository.js";
 
 // Henter alle brugere
