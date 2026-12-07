@@ -25,9 +25,9 @@ import publishersRouter from "./backend/routers/publishers.router.js";
 app.use("/publishers", publishersRouter);
 
 ///////// USER BACKEND ////////////
-import userRouter from "./backend/routers/user.router.js";
+import userRouter from "./backend/routers/users.router.js";
 
-app.use("/user", userRouter);
+app.use("/users", userRouter);
 
 ///////// GENRE BACKEND ////////////
 import genresRouter from "./backend/routers/genres.routers.js";
