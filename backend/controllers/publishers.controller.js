@@ -1,4 +1,4 @@
-import asyncHandler from "../../utilityFuntions/asyncHandler.js";
+import asyncHandler from "../../utilityFunctions/asyncHandler.js";
 import * as publishersRepository from "../repositories/publishers.repository.js";
 import HTTPError from "../../errorhandling/HTTPError.js";
 import UpdatePublisherDto from "../../dtos/updatePublisher.dto.js";
