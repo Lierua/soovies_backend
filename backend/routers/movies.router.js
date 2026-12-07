@@ -4,7 +4,7 @@ import {
   MoviesByID,
   postMovies,
   putMovies,
-} from "../controllers/moviesController.js";
+} from "../controllers/movies.controller.js";
 
 const moviesRouter = express.Router();
 
