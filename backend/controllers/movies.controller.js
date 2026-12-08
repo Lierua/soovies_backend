@@ -14,7 +14,7 @@ export const getAllMovies = asyncHandler(async (req, res) => {
   const movies = await getAll(query);
 
   if (!movies) {
-    throw new HTTPError(404, "Movie not found");
+    throw new HTTPError(404, "Not found");
   }
 
   res.status(200).json(movies);
