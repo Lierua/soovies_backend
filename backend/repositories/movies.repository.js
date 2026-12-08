@@ -11,6 +11,7 @@ export const getAll = async (query) => {
   const result = await pool.query(
     `
   SELECT 
+    movies.movie_id AS id,
     movies.movie_name AS "Movie",
     publishers.publisher_name AS "Publisher",
     movies.duration AS "Duration",
