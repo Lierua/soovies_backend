@@ -6,7 +6,9 @@ import * as usersRepository from "../repositories/users.repository.js";
 
 // Henter alle brugere
 export const getAllUsers = asyncHandler(async (req, res) => {
-  const users = await usersRepository.getAll();
+  const query = req.query;
+
+  const users = await usersRepository.getAll(query);
 
   return res.status(200).json(users);
 });

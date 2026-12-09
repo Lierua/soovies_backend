@@ -1,10 +1,17 @@
 import pool from "../../db.js";
 
-export const getAll = async () => {
+export const getAll = async (query) => {
+  const page = query.page || 1;
+  const limit = query.amount;
+  const offset = (page - 1) * limit;
+
   const result = await pool.query(/*sql*/ `
       SELECT publisher_id as "id", publisher_name as "Publisher", country
       FROM public.publishers
       ORDER BY publisher_id ASC
+
+      LIMIT ${limit}
+      OFFSET ${offset}
     `);
 
   if (!result) {

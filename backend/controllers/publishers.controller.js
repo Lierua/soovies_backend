@@ -4,7 +4,9 @@ import HTTPError from "../../errorhandling/HTTPError.js";
 import UpdatePublisherDto from "../../dtos/updatePublisher.dto.js";
 
 export const getAllPublishers = async (req, res) => {
-  const publishers = await publishersRepository.getAll();
+  const query = req.query;
+
+  const publishers = await publishersRepository.getAll(query);
   if (publishers) {
     res.status(200).json(publishers);
   } else {

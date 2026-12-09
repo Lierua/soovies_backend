@@ -1,11 +1,17 @@
 import pool from "../../db.js";
 
 // Henter alle brugere fra databasen
-export const getAll = async () => {
+export const getAll = async (query) => {
+  const page = query.page || 1;
+  const limit = query.amount;
+  const offset = (page - 1) * limit;
+
   const result = await pool.query(/*sql*/ `
     SELECT user_id AS "id", user_name, email
     FROM public.users
     ORDER BY user_id ASC
+    Limit ${limit}
+    OFFSET ${offset}
   `);
 
   return result.rows;
@@ -19,7 +25,7 @@ export async function getById(id) {
     FROM public.users
     WHERE user_id = $1
     `,
-    [id]
+    [id],
   );
 
   if (one.rowCount === 0) {
@@ -37,7 +43,7 @@ export async function create(user) {
     VALUES ($1, $2)
     RETURNING user_id AS "id", user_name, email
     `,
-    [user.user_name, user.email]
+    [user.user_name, user.email],
   );
 
   return one.rows[0];
@@ -52,7 +58,7 @@ export async function update(id, user) {
     WHERE user_id = $3
     RETURNING user_id AS "id", user_name, email
     `,
-    [user.user_name, user.email, id]
+    [user.user_name, user.email, id],
   );
 
   if (one.rowCount === 0) {
@@ -72,7 +78,7 @@ export async function getRatings(id) {
     WHERE r.user_id = $1
     ORDER BY m.movie_id ASC
     `,
-    [id]
+    [id],
   );
 
   return result.rows;
