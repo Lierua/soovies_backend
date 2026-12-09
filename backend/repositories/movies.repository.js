@@ -2,7 +2,7 @@ import pool from "../../db.js";
 
 export const getAll = async (query) => {
   const page = query.page || 1;
-  const limit = query.amount;
+  const limit = query.amount || 10;
   const offset = (page - 1) * limit;
   const sort = "movies.movie_name";
   const order = query.order ? "ASC" : "DESC";
@@ -43,7 +43,7 @@ export const getAll = async (query) => {
     movies.duration,
     movies.release_year
 
-    
+
 
   ORDER BY ${sort} ${order}
 

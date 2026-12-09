@@ -2,7 +2,7 @@ import pool from "../../db.js";
 
 export const getAll = async (query) => {
   const page = query.page || 1;
-  const limit = query.amount;
+  const limit = query.amount || 10;
   const offset = (page - 1) * limit;
 
   const result = await pool.query(/*sql*/ `
