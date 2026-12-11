@@ -18,10 +18,23 @@ export const getAll = async (query) => {
     movies.release_year AS "Release",
 
     COALESCE(
-      json_agg(genres.genre_name)
+      json_agg(DISTINCT genres.genre_name)
         FILTER (WHERE genres.genre_id IS NOT NULL),
       '[]'::json
-    ) AS "Genres"
+    ) AS "Genres",
+
+    COALESCE(
+        json_agg(
+            DISTINCT jsonb_build_object(
+                'user_id', ratings.user_id,
+                'rating', ratings.rating
+            )
+        ) FILTER (WHERE ratings.rating_id IS NOT NULL),
+        '[]'::json
+    ) AS "User_Ratings",
+    
+    Round(AVG(ratings.rating), 2) AS "Rating"
+    
 
   FROM movies
 
@@ -33,6 +46,9 @@ export const getAll = async (query) => {
 
   LEFT JOIN genres
     ON genres.genre_id = movie_genres.genre_id
+    
+  LEFT JOIN ratings
+    ON ratings.movie_id = movies.movie_id
 
   WHERE movies.movie_name ILIKE $1
 
