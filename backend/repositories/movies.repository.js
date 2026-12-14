@@ -207,3 +207,29 @@ export const update = async (body, id) => {
 
   return result.rows[0];
 };
+
+export const deleteMovie = async (id) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    await client.query(`DELETE FROM movie_genres WHERE movie_id = $1`, [id]);
+
+    await client.query(`DELETE FROM ratings WHERE movie_id = $1`, [id]);
+
+    const result = await client.query(
+      `DELETE FROM movies WHERE movie_id = $1`,
+      [id],
+    );
+
+    await client.query("COMMIT");
+
+    return result.rowCount;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};

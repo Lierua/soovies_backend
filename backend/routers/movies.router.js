@@ -1,5 +1,6 @@
 import express from "express";
 import {
+  deleteMovies,
   getAllMovies,
   MoviesByID,
   postMovies,
@@ -12,5 +13,6 @@ moviesRouter.get("/", getAllMovies);
 moviesRouter.get("/:id", MoviesByID);
 moviesRouter.post("/", postMovies);
 moviesRouter.put("/:id", putMovies);
+moviesRouter.delete("/:id", deleteMovies);
 
 export default moviesRouter;

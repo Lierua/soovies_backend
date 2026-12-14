@@ -6,6 +6,7 @@ import {
   ByID,
   create,
   update,
+  deleteMovie,
 } from "../repositories/movies.repository.js";
 
 export const getAllMovies = asyncHandler(async (req, res) => {
@@ -53,4 +54,18 @@ export const putMovies = asyncHandler(async (req, res) => {
   }
 
   res.status(200).json(movies);
+});
+
+export const deleteMovies = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  const result = await deleteMovie(id);
+
+  if (result === 0) {
+    throw new HTTPError(404, "Movie not found");
+  }
+
+  res.status(200).json({
+    message: "Movie successfully deleted",
+  });
 });
