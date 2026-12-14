@@ -82,39 +82,77 @@ export const getAll = async (query) => {
 
 export const ByID = async (id) => {
   const result = await pool.query(
-    `    SELECT 
-      movies.movie_id AS id,
-      movies.movie_name AS "Movie",
-      publishers.publisher_name AS "Publisher",
-      movies.duration AS "Duration",
-      movies.release_year AS "Release",
+    // `    SELECT
+    //   movies.movie_id AS id,
+    //   movies.movie_name AS "Movie",
+    //   publishers.publisher_name AS "Publisher",
+    //   movies.duration AS "Duration",
+    //   movies.release_year AS "Release",
 
-      COALESCE(
-        json_agg(genres.genre_name) 
-        FILTER (WHERE genres.genre_id IS NOT NULL),
-        '[]'::json
-      ) AS "Genres"
+    //   COALESCE(
+    //     json_agg(genres.genre_name)
+    //     FILTER (WHERE genres.genre_id IS NOT NULL),
+    //     '[]'::json
+    //   ) AS "Genres",
 
-    FROM movies
-          LEFT JOIN publishers 
-      ON publishers.publisher_id = movies.publisher_id
+    //    COALESCE(
+    //     json_agg(
+    //         DISTINCT jsonb_build_object(
+    //             'user_id', ratings.user_id,
+    //             'rating', ratings.rating
+    //         )
+    //     ) FILTER (WHERE ratings.rating_id IS NOT NULL),
+    //     '[]'::json
+    // ) AS "User_Ratings",
 
-    LEFT JOIN movie_genres
-      ON movie_genres.movie_id = movies.movie_id
+    // Round(AVG(ratings.rating), 2) AS "Rating"
 
-    LEFT JOIN genres
-      ON genres.genre_id = movie_genres.genre_id
-      
-    WHERE movies.movie_id = $1
+    // FROM movies
+    //       LEFT JOIN publishers
+    //   ON publishers.publisher_id = movies.publisher_id
 
-    GROUP BY
-      movies.movie_id,
-      movies.movie_name,
-      publishers.publisher_name,
-      movies.duration,
-      movies.release_year
+    // LEFT JOIN movie_genres
+    //   ON movie_genres.movie_id = movies.movie_id
 
-      ORDER BY movies.movie_id ASC`,
+    // LEFT JOIN genres
+    //   ON genres.genre_id = movie_genres.genre_id
+
+    // WHERE movies.movie_id = $1
+
+    // GROUP BY
+    //   movies.movie_id,
+    //   movies.movie_name,
+    //   publishers.publisher_name,
+    //   movies.duration,
+    //   movies.release_year
+
+    `   SELECT
+      m.movie_id AS id,
+      m.movie_name AS "Movie",
+      p.publisher_name AS "Publisher",
+      m.duration AS "Duration",
+      m.release_year AS "Release",
+      COALESCE(g.genres, '[]'::json) AS "Genres",
+      COALESCE(r.user_ratings, '[]'::json) AS "User_Ratings",
+      r.avg_rating AS "Rating"
+    FROM movies m
+    LEFT JOIN publishers p
+      ON p.publisher_id = m.publisher_id
+    LEFT JOIN LATERAL (
+      SELECT json_agg(ge.genre_name) AS genres
+      FROM movie_genres mg
+      JOIN genres ge ON ge.genre_id = mg.genre_id
+      WHERE mg.movie_id = m.movie_id
+    ) g ON true
+    LEFT JOIN LATERAL (
+      SELECT
+        json_agg(json_build_object('user_id', ra.user_id, 'rating', ra.rating)) AS user_ratings,
+        ROUND(AVG(ra.rating), 2) AS avg_rating
+      FROM ratings ra
+      WHERE ra.movie_id = m.movie_id
+    ) r ON true
+    WHERE m.movie_id = $1
+    `,
     [id],
   );
 
