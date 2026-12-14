@@ -7,66 +7,74 @@ export const getAll = async (query) => {
   const sort = "movies.movie_name";
   const order = query.order ? "ASC" : "DESC";
   const search = query.search || "";
+  const genre = query.genre ? Number(query.genre) : null;
 
   const result = await pool.query(
     `
-  SELECT 
-    movies.movie_id AS id,
-    movies.movie_name AS "Movie",
-    publishers.publisher_name AS "Publisher",
-    movies.duration AS "Duration",
-    movies.release_year AS "Release",
+    SELECT 
+      movies.movie_id AS id,
+      movies.movie_name AS "Movie",
+      publishers.publisher_name AS "Publisher",
+      movies.duration AS "Duration",
+      movies.release_year AS "Release",
 
-    COALESCE(
-      json_agg(DISTINCT genres.genre_name)
-        FILTER (WHERE genres.genre_id IS NOT NULL),
-      '[]'::json
-    ) AS "Genres",
-
-    COALESCE(
-        json_agg(
-            DISTINCT jsonb_build_object(
-                'user_id', ratings.user_id,
-                'rating', ratings.rating
-            )
-        ) FILTER (WHERE ratings.rating_id IS NOT NULL),
+      COALESCE(
+        json_agg(DISTINCT genres.genre_name)
+          FILTER (WHERE genres.genre_id IS NOT NULL),
         '[]'::json
-    ) AS "User_Ratings",
-    
-    Round(AVG(ratings.rating), 2) AS "Rating"
-    
+      ) AS "Genres",
 
-  FROM movies
+      COALESCE(
+        jsonb_agg(
+          DISTINCT jsonb_build_object(
+            'user_id', ratings.user_id,
+            'rating', ratings.rating
+          )
+        ) FILTER (WHERE ratings.rating_id IS NOT NULL),
+        '[]'::jsonb
+      ) AS "User_Ratings",
 
-  LEFT JOIN publishers
-    ON publishers.publisher_id = movies.publisher_id
+      ROUND(AVG(ratings.rating), 2) AS "Rating"
 
-  LEFT JOIN movie_genres
-    ON movie_genres.movie_id = movies.movie_id
+    FROM movies
 
-  LEFT JOIN genres
-    ON genres.genre_id = movie_genres.genre_id
-    
-  LEFT JOIN ratings
-    ON ratings.movie_id = movies.movie_id
+    LEFT JOIN publishers
+      ON publishers.publisher_id = movies.publisher_id
 
-  WHERE movies.movie_name ILIKE $1
+    LEFT JOIN movie_genres
+      ON movie_genres.movie_id = movies.movie_id
 
-  GROUP BY
-    movies.movie_id,
-    movies.movie_name,
-    publishers.publisher_name,
-    movies.duration,
-    movies.release_year
+    LEFT JOIN genres
+      ON genres.genre_id = movie_genres.genre_id
 
+    LEFT JOIN ratings
+      ON ratings.movie_id = movies.movie_id
 
+    WHERE movies.movie_name ILIKE $1
 
-  ORDER BY ${sort} ${order}
+    AND (
+      $2::INTEGER IS NULL
+      OR EXISTS (
+        SELECT 1
+        FROM movie_genres AS mg
+        WHERE mg.movie_id = movies.movie_id
+        AND mg.genre_id = $2
+      )
+    )
 
-  LIMIT ${limit}
-  OFFSET ${offset}
-  `,
-    [`%${search}%`],
+    GROUP BY
+      movies.movie_id,
+      movies.movie_name,
+      publishers.publisher_name,
+      movies.duration,
+      movies.release_year
+
+    ORDER BY ${sort} ${order}
+
+    LIMIT ${limit}
+    OFFSET ${offset}
+    `,
+    [`%${search}%`, genre],
   );
 
   return result.rows;
