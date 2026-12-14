@@ -24,11 +24,18 @@ export const getAll = async (query) => {
 export async function getById(id) {
   const one = await pool.query(
     /*sql*/ `
-    SELECT p.publisher_id AS "publisher", p.country, m.movie_name AS "movie" 
+    SELECT p.publisher_id AS "id",p.publisher_name AS "publisher", p.country, 
+    COALESCE(
+      json_agg(DISTINCT  jsonb_build_object('id',m.movie_id,'movie',m.movie_name,
+        'release_year',m.release_year
+      ))
+      FILTER (WHERE m.movie_id IS NOT NULL),
+      '[]'::json
+    ) AS "movies"
     FROM public.publishers p
     LEFT JOIN public.movies m ON p.publisher_id = m.publisher_id
     WHERE p.publisher_id = $1
-    ORDER BY p.publisher_id ASC`,
+    GROUP BY p.publisher_id, p.country`,
     [id],
   );
 
