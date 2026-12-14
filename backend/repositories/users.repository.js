@@ -25,10 +25,28 @@ export const getAll = async (query) => {
 export async function getById(id) {
   const one = await pool.query(
     /*sql*/ `
-    SELECT user_id AS "id", user_name, email
-    FROM public.users
-    WHERE user_id = $1
-    `,
+   SELECT
+    u.user_id AS id,
+    u.user_name,
+    u.email,
+    COALESCE(
+        json_agg(
+            json_build_object(
+                'rating_id', r.rating_id,
+                'rating', r.rating,
+                'movie', json_build_object(
+                    'movie_id', m.movie_id,
+                    'movie_name', m.movie_name
+                )
+            ) ORDER BY r.rating_id
+        ) FILTER (WHERE r.rating_id IS NOT NULL),
+        '[]'
+    ) AS ratings
+FROM public.users u
+LEFT JOIN public.ratings r ON r.user_id = u.user_id
+LEFT JOIN public.movies m ON m.movie_id = r.movie_id
+WHERE u.user_id = $1
+GROUP BY u.user_id;`,
     [id],
   );
 
