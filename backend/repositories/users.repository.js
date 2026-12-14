@@ -1,18 +1,22 @@
 import pool from "../../db.js";
 
-// Henter alle brugere fra databasen
 export const getAll = async (query) => {
   const page = query.page || 1;
   const limit = query.amount || 10;
   const offset = (page - 1) * limit;
+  const search = query.search || "";
 
-  const result = await pool.query(/*sql*/ `
+  const result = await pool.query(
+    /*sql*/ `
     SELECT user_id AS "id", user_name, email
     FROM public.users
+    WHERE user_name ILIKE $1
     ORDER BY user_id ASC
     Limit ${limit}
     OFFSET ${offset}
-  `);
+  `,
+    [`%${search}%`],
+  );
 
   return result.rows;
 };

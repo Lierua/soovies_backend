@@ -4,15 +4,21 @@ export const getAll = async (query) => {
   const page = query.page || 1;
   const limit = query.amount || 10;
   const offset = (page - 1) * limit;
+  const search = query.search || "";
 
-  const result = await pool.query(/*sql*/ `
+  const result = await pool.query(
+    /*sql*/ `
       SELECT publisher_id as "id", publisher_name as "Publisher", country
       FROM public.publishers
+      WHERE publisher_name ILIKE $1
+
       ORDER BY publisher_id ASC
 
       LIMIT ${limit}
       OFFSET ${offset}
-    `);
+  `,
+    [`%${search}%`],
+  );
 
   if (!result) {
     return null;
