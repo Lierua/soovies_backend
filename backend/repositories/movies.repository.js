@@ -82,50 +82,6 @@ export const getAll = async (query) => {
 
 export const ByID = async (id) => {
   const result = await pool.query(
-    // `    SELECT
-    //   movies.movie_id AS id,
-    //   movies.movie_name AS "Movie",
-    //   publishers.publisher_name AS "Publisher",
-    //   movies.duration AS "Duration",
-    //   movies.release_year AS "Release",
-
-    //   COALESCE(
-    //     json_agg(genres.genre_name)
-    //     FILTER (WHERE genres.genre_id IS NOT NULL),
-    //     '[]'::json
-    //   ) AS "Genres",
-
-    //    COALESCE(
-    //     json_agg(
-    //         DISTINCT jsonb_build_object(
-    //             'user_id', ratings.user_id,
-    //             'rating', ratings.rating
-    //         )
-    //     ) FILTER (WHERE ratings.rating_id IS NOT NULL),
-    //     '[]'::json
-    // ) AS "User_Ratings",
-
-    // Round(AVG(ratings.rating), 2) AS "Rating"
-
-    // FROM movies
-    //       LEFT JOIN publishers
-    //   ON publishers.publisher_id = movies.publisher_id
-
-    // LEFT JOIN movie_genres
-    //   ON movie_genres.movie_id = movies.movie_id
-
-    // LEFT JOIN genres
-    //   ON genres.genre_id = movie_genres.genre_id
-
-    // WHERE movies.movie_id = $1
-
-    // GROUP BY
-    //   movies.movie_id,
-    //   movies.movie_name,
-    //   publishers.publisher_name,
-    //   movies.duration,
-    //   movies.release_year
-
     `   SELECT
       m.movie_id AS id,
       m.movie_name AS "Movie",
