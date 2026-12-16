@@ -105,3 +105,26 @@ export async function getRatings(id) {
 
   return result.rows;
 }
+
+export const deleteUser = async (id) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    await client.query(`DELETE FROM ratings WHERE user_id = $1`, [id]);
+
+    const result = await client.query(`DELETE FROM users WHERE user_id = $1`, [
+      id,
+    ]);
+
+    await client.query("COMMIT");
+
+    return result.rowCount;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
