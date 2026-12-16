@@ -74,7 +74,7 @@ export const getAll = async (query) => {
     LIMIT ${limit}
     OFFSET ${offset}
     `,
-    [`%${search}%`, genre],
+    [`%${search}%`, genre]
   );
 
   return result.rows;
@@ -109,7 +109,7 @@ export const ByID = async (id) => {
     ) r ON true
     WHERE m.movie_id = $1
     `,
-    [id],
+    [id]
   );
 
   return result.rows[0] ?? null;
@@ -119,6 +119,8 @@ export const create = async (body) => {
   const client = await pool.connect();
 
   try {
+    await client.query("BEGIN");
+
     const movieResult = await client.query(
       `
         INSERT INTO movies
@@ -126,7 +128,7 @@ export const create = async (body) => {
         VALUES ($1, $2, $3, $4)
         RETURNING movie_id, movie_name, release_year, duration, publisher_id
       `,
-      [body.movie_name, body.release_year, body.duration, body.publisher_id],
+      [body.movie_name, body.release_year, body.duration, body.publisher_id]
     );
 
     const movie = movieResult.rows[0];
@@ -138,12 +140,15 @@ export const create = async (body) => {
             (movie_id, genre_id)
           VALUES ($1, $2)
         `,
-        [movie.movie_id, genreId],
+        [movie.movie_id, genreId]
       );
     }
 
+    await client.query("COMMIT");
+
     return movie;
   } catch (error) {
+    await client.query("ROLLBACK");
     throw error;
   } finally {
     client.release();
@@ -158,7 +163,7 @@ export const update = async (body, id) => {
       WHERE movie_id = $5
       RETURNING movie_name, release_year, duration, publisher_id
     `,
-    [body.movie_name, body.release_year, body.duration, body.publisher_id, id],
+    [body.movie_name, body.release_year, body.duration, body.publisher_id, id]
   );
 
   return result.rows[0];
@@ -174,10 +179,7 @@ export const deleteMovie = async (id) => {
 
     await client.query(`DELETE FROM ratings WHERE movie_id = $1`, [id]);
 
-    const result = await client.query(
-      `DELETE FROM movies WHERE movie_id = $1`,
-      [id],
-    );
+    const result = await client.query(`DELETE FROM movies WHERE movie_id = $1`, [id]);
 
     await client.query("COMMIT");
 
