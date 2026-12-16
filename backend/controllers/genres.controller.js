@@ -26,3 +26,17 @@ export const getSingleGenre = async (req, res) => {
     res.sendStatus(404);
   }
 };
+
+export const createGenre = async (req, res) => {
+  const { genre } = req.body ?? {};
+
+  if (typeof genre !== "string" || !genre.trim()) {
+    return res.status(400).json({
+      message: "Genre name is required",
+    });
+  }
+
+  const newGenre = await genresRepository.create(genre.trim());
+
+  return res.status(201).json(newGenre);
+};

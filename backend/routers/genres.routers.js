@@ -7,4 +7,6 @@ genresRouter.get("/", genresController.getAllGenres);
 
 genresRouter.get("/:id", genresController.getSingleGenre);
 
+genresRouter.post("/", genresController.createGenre);
+
 export default genresRouter;

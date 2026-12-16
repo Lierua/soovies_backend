@@ -32,3 +32,16 @@ export async function getById(id) {
     return one.rows;
   }
 }
+
+export const create = async (genre) => {
+  const result = await pool.query(
+    /*sql*/ `
+      INSERT INTO public.genres (genre_name)
+      VALUES ($1)
+      RETURNING genre_id AS "id", genre_name AS "genre"
+    `,
+    [genre]
+  );
+
+  return result.rows[0];
+};
