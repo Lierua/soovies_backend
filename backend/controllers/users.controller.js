@@ -67,3 +67,17 @@ export const getUserRatings = asyncHandler(async (req, res) => {
 
   return res.status(200).json(ratings);
 });
+
+export const deleteUsers = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  const result = await usersRepository.deleteUser(id);
+
+  if (result === 0) {
+    throw new HTTPError(404, "User not found");
+  }
+
+  res.status(200).json({
+    message: "User successfully deleted",
+  });
+});
