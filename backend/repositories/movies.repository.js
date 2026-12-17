@@ -1,80 +1,58 @@
 import pool from "../../db.js";
 
 export const getAll = async (query) => {
-  const page = query.page || 1;
-  const limit = query.amount || 10;
+  const page = Math.max(parseInt(query.page, 10) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(query.amount, 10) || 10, 1), 100);
   const offset = (page - 1) * limit;
-  const sort = "movies.movie_name";
   const order = query.order ? "ASC" : "DESC";
   const search = query.search || "";
   const genre = query.genre ? Number(query.genre) : null;
 
   const result = await pool.query(
     `
-    SELECT 
+    SELECT
       movies.movie_id AS id,
       movies.movie_name AS "Movie",
       publishers.publisher_name AS "Publisher",
       movies.duration AS "Duration",
       movies.release_year AS "Release",
-
-      COALESCE(
-        json_agg(DISTINCT genres.genre_name)
-          FILTER (WHERE genres.genre_id IS NOT NULL),
-        '[]'::json
-      ) AS "Genres",
-
-      COALESCE(
-        jsonb_agg(
-          DISTINCT jsonb_build_object(
-            'user_id', ratings.user_id,
-            'rating', ratings.rating
-          )
-        ) FILTER (WHERE ratings.rating_id IS NOT NULL),
-        '[]'::jsonb
-      ) AS "User_Ratings",
-
-      ROUND(AVG(ratings.rating), 2) AS "Rating"
-
+      COALESCE(genre_data.genres, '[]'::json) AS "Genres",
+      COALESCE(rating_data.user_ratings, '[]'::json) AS "User_Ratings",
+      rating_data.avg_rating AS "Rating"
     FROM movies
-
     LEFT JOIN publishers
       ON publishers.publisher_id = movies.publisher_id
-
-    LEFT JOIN movie_genres
-      ON movie_genres.movie_id = movies.movie_id
-
-    LEFT JOIN genres
-      ON genres.genre_id = movie_genres.genre_id
-
-    LEFT JOIN ratings
-      ON ratings.movie_id = movies.movie_id
-
+    LEFT JOIN LATERAL (
+      SELECT json_agg(genres.genre_name) AS genres
+      FROM movie_genres
+      JOIN genres ON genres.genre_id = movie_genres.genre_id
+      WHERE movie_genres.movie_id = movies.movie_id
+    ) AS genre_data ON true
+    LEFT JOIN LATERAL (
+      SELECT
+        json_agg(
+          json_build_object('user_name', users.user_name, 'rating', ratings.rating)
+        ) AS user_ratings,
+        ROUND(AVG(ratings.rating), 2) AS avg_rating
+      FROM ratings
+      LEFT JOIN users ON users.user_id = ratings.user_id
+      WHERE ratings.movie_id = movies.movie_id
+    ) AS rating_data ON true
     WHERE movies.movie_name ILIKE $1
-
-    AND (
-      $2::INTEGER IS NULL
-      OR EXISTS (
-        SELECT 1
-        FROM movie_genres AS mg
-        WHERE mg.movie_id = movies.movie_id
-        AND mg.genre_id = $2
+      AND (
+        $2::INTEGER IS NULL
+        OR EXISTS (
+          SELECT 1
+          FROM movie_genres
+          WHERE movie_genres.movie_id = movies.movie_id
+            AND movie_genres.genre_id = $2
+        )
       )
-    )
-
-    GROUP BY
-      movies.movie_id,
-      movies.movie_name,
-      publishers.publisher_name,
-      movies.duration,
-      movies.release_year
-
-    ORDER BY ${sort} ${order}
-
-    LIMIT ${limit}
-    OFFSET ${offset}
+    ORDER BY movies.movie_name ${order}
+    LIMIT $3
+    OFFSET $4
     `,
-    [`%${search}%`, genre]
+    [`%${search}%`, genre, limit, offset],
   );
 
   return result.rows;
@@ -82,34 +60,38 @@ export const getAll = async (query) => {
 
 export const ByID = async (id) => {
   const result = await pool.query(
-    `   SELECT
-      m.movie_id AS id,
-      m.movie_name AS "Movie",
-      p.publisher_name AS "Publisher",
-      m.duration AS "Duration",
-      m.release_year AS "Release",
-      COALESCE(g.genres, '[]'::json) AS "Genres",
-      COALESCE(r.user_ratings, '[]'::json) AS "User_Ratings",
-      r.avg_rating AS "Rating"
-    FROM movies m
-    LEFT JOIN publishers p
-      ON p.publisher_id = m.publisher_id
+    `
+    SELECT
+      movies.movie_id AS id,
+      movies.movie_name AS "Movie",
+      publishers.publisher_name AS "Publisher",
+      movies.duration AS "Duration",
+      movies.release_year AS "Release",
+      COALESCE(genre_data.genres, '[]'::json) AS "Genres",
+      COALESCE(rating_data.user_ratings, '[]'::json) AS "User_Ratings",
+      rating_data.avg_rating AS "Rating"
+    FROM movies
+    LEFT JOIN publishers
+      ON publishers.publisher_id = movies.publisher_id
     LEFT JOIN LATERAL (
-      SELECT json_agg(ge.genre_name) AS genres
-      FROM movie_genres mg
-      JOIN genres ge ON ge.genre_id = mg.genre_id
-      WHERE mg.movie_id = m.movie_id
-    ) g ON true
+      SELECT json_agg(genres.genre_name) AS genres
+      FROM movie_genres
+      JOIN genres ON genres.genre_id = movie_genres.genre_id
+      WHERE movie_genres.movie_id = movies.movie_id
+    ) AS genre_data ON true
     LEFT JOIN LATERAL (
       SELECT
-        json_agg(json_build_object('user_id', ra.user_id, 'rating', ra.rating)) AS user_ratings,
-        ROUND(AVG(ra.rating), 2) AS avg_rating
-      FROM ratings ra
-      WHERE ra.movie_id = m.movie_id
-    ) r ON true
-    WHERE m.movie_id = $1
+        json_agg(
+          json_build_object('user_name', users.user_name, 'rating', ratings.rating)
+        ) AS user_ratings,
+        ROUND(AVG(ratings.rating), 2) AS avg_rating
+      FROM ratings
+      LEFT JOIN users ON users.user_id = ratings.user_id
+      WHERE ratings.movie_id = movies.movie_id
+    ) AS rating_data ON true
+    WHERE movies.movie_id = $1
     `,
-    [id]
+    [id],
   );
 
   return result.rows[0] ?? null;
@@ -128,7 +110,7 @@ export const create = async (body) => {
         VALUES ($1, $2, $3, $4)
         RETURNING movie_id, movie_name, release_year, duration, publisher_id
       `,
-      [body.movie_name, body.release_year, body.duration, body.publisher_id]
+      [body.movie_name, body.release_year, body.duration, body.publisher_id],
     );
 
     const movie = movieResult.rows[0];
@@ -140,7 +122,7 @@ export const create = async (body) => {
             (movie_id, genre_id)
           VALUES ($1, $2)
         `,
-        [movie.movie_id, genreId]
+        [movie.movie_id, genreId],
       );
     }
 
@@ -163,7 +145,7 @@ export const update = async (body, id) => {
       WHERE movie_id = $5
       RETURNING movie_name, release_year, duration, publisher_id
     `,
-    [body.movie_name, body.release_year, body.duration, body.publisher_id, id]
+    [body.movie_name, body.release_year, body.duration, body.publisher_id, id],
   );
 
   return result.rows[0];
