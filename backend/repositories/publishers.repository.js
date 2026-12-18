@@ -6,18 +6,6 @@ export const getAll = async (query) => {
   const offset = (page - 1) * limit;
   const search = query.search || "";
 
-  // Count publishers matching the search
-  const count = await pool.query(
-    /*sql*/ `
-      SELECT COUNT(*)
-      FROM public.publishers
-      WHERE publisher_name ILIKE $1
-    `,
-    [`%${search}%`],
-  );
-
-  const totalPublishers = Number(count.rows[0].count);
-
   const result = await pool.query(
     /*sql*/ `
       SELECT
@@ -35,7 +23,7 @@ export const getAll = async (query) => {
     [`%${search}%`, limit, offset],
   );
 
-  return { totalPublishers, publishers: result.rows };
+  return result.rows;
 };
 
 export async function getById(id) {
