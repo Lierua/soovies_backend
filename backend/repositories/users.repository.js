@@ -6,38 +6,53 @@ export const getAll = async (query) => {
   const offset = (page - 1) * limit;
   const search = query.search || "";
 
+  // Count users matching the search
+  const count = await pool.query(
+    /*sql*/ `
+      SELECT COUNT(*)
+      FROM public.users u
+      WHERE u.user_name ILIKE $1
+    `,
+    [`%${search}%`],
+  );
+
+  const totalUsers = Number(count.rows[0].count);
+
   const result = await pool.query(
     /*sql*/ `
-    SELECT
-    u.user_id AS id,
-    u.user_name,
-    u.email,
-    COALESCE(
-        json_agg(
+      SELECT
+        u.user_id AS id,
+        u.user_name,
+        u.email,
+        COALESCE(
+          json_agg(
             json_build_object(
-                'rating_id', r.rating_id,
-                'rating', r.rating,
-                'movie', json_build_object(
-                    'movie_id', m.movie_id,
-                    'movie_name', m.movie_name
-                )
+              'rating_id', r.rating_id,
+              'rating', r.rating,
+              'movie', json_build_object(
+                'movie_id', m.movie_id,
+                'movie_name', m.movie_name
+              )
             ) ORDER BY r.rating_id
-        ) FILTER (WHERE r.rating_id IS NOT NULL),
-        '[]'
-    ) AS ratings
-FROM public.users u
-LEFT JOIN public.ratings r ON r.user_id = u.user_id
-LEFT JOIN public.movies m ON m.movie_id = r.movie_id
-    WHERE u.user_name ILIKE $1
-    GROUP BY u.user_id
-    ORDER BY u.user_id ASC
-    LIMIT $2
-    OFFSET $3
-  `,
+          ) FILTER (WHERE r.rating_id IS NOT NULL),
+          '[]'
+        ) AS ratings
+
+      FROM public.users u
+      LEFT JOIN public.ratings r ON r.user_id = u.user_id
+      LEFT JOIN public.movies m ON m.movie_id = r.movie_id
+
+      WHERE u.user_name ILIKE $1
+
+      GROUP BY u.user_id
+      ORDER BY u.user_id ASC
+      LIMIT $2
+      OFFSET $3
+    `,
     [`%${search}%`, limit, offset],
   );
 
-  return result.rows;
+  return { totalUsers, users: result.rows };
 };
 
 // Henter en bestemt bruger

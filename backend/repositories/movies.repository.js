@@ -8,6 +8,28 @@ export const getAll = async (query) => {
   const search = query.search || "";
   const genre = query.genre ? Number(query.genre) : null;
 
+  // Count movies matching the filters
+  const count = await pool.query(
+    `
+    SELECT COUNT(*)
+    FROM movies
+    WHERE movies.movie_name ILIKE $1
+
+    AND (
+      $2::INTEGER IS NULL
+      OR EXISTS (
+        SELECT 1
+        FROM movie_genres AS mg
+        WHERE mg.movie_id = movies.movie_id
+        AND mg.genre_id = $2
+      )
+    )
+    `,
+    [`%${search}%`, genre],
+  );
+
+  const totalMovies = Number(count.rows[0].count);
+
   const result = await pool.query(
     `
     SELECT
@@ -55,7 +77,7 @@ export const getAll = async (query) => {
     [`%${search}%`, genre, limit, offset],
   );
 
-  return result.rows;
+  return { totalMovies, movies: result.rows };
 };
 
 export const ByID = async (id) => {
@@ -161,7 +183,10 @@ export const deleteMovie = async (id) => {
 
     await client.query(`DELETE FROM ratings WHERE movie_id = $1`, [id]);
 
-    const result = await client.query(`DELETE FROM movies WHERE movie_id = $1`, [id]);
+    const result = await client.query(
+      `DELETE FROM movies WHERE movie_id = $1`,
+      [id],
+    );
 
     await client.query("COMMIT");
 
