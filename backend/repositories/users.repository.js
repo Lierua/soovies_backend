@@ -6,18 +6,6 @@ export const getAll = async (query) => {
   const offset = (page - 1) * limit;
   const search = query.search || "";
 
-  // Count users matching the search
-  const count = await pool.query(
-    /*sql*/ `
-      SELECT COUNT(*)
-      FROM public.users u
-      WHERE u.user_name ILIKE $1
-    `,
-    [`%${search}%`],
-  );
-
-  const totalUsers = Number(count.rows[0].count);
-
   const result = await pool.query(
     /*sql*/ `
       SELECT
@@ -52,7 +40,7 @@ export const getAll = async (query) => {
     [`%${search}%`, limit, offset],
   );
 
-  return { totalUsers, users: result.rows };
+  return result.rows;
 };
 
 // Henter en bestemt bruger

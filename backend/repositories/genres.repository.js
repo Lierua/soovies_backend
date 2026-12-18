@@ -3,14 +3,6 @@ import pool from "../../db.js";
 export const getAll = async (amount = 10, page = 1) => {
   const offset = (page - 1) * amount;
 
-  // Count all genres
-  const count = await pool.query(/*sql*/ `
-      SELECT COUNT(*)
-      FROM public.genres
-    `);
-
-  const totalGenres = Number(count.rows[0].count);
-
   const result = await pool.query(
     /*sql*/ `
       SELECT
@@ -23,7 +15,7 @@ export const getAll = async (amount = 10, page = 1) => {
     [amount, offset],
   );
 
-  return { totalGenres, genres: result.rows };
+  return result.rows;
 };
 
 export async function getById(id) {
