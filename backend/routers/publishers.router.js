@@ -11,6 +11,6 @@ publishersRouter.post("/", publishersController.createPublisher);
 
 publishersRouter.put("/:id", publishersController.updatePublisher);
 
-publishersRouter.delete("/:id", publishersController.deletePublisher);
+publishersRouter.delete("/:id", publishersController.deletePublishers);
 
 export default publishersRouter;

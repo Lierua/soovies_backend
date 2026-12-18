@@ -9,6 +9,28 @@ export const getAll = async (query) => {
   const search = query.search || "";
   const genre = query.genre ? Number(query.genre) : null;
 
+  // Count movies matching the filters
+  const count = await pool.query(
+    `
+    SELECT COUNT(*)
+    FROM movies
+    WHERE movies.movie_name ILIKE $1
+
+    AND (
+      $2::INTEGER IS NULL
+      OR EXISTS (
+        SELECT 1
+        FROM movie_genres AS mg
+        WHERE mg.movie_id = movies.movie_id
+        AND mg.genre_id = $2
+      )
+    )
+    `,
+    [`%${search}%`, genre],
+  );
+
+  const totalMovies = Number(count.rows[0].count);
+
   const result = await pool.query(
     `
     SELECT 
@@ -74,10 +96,10 @@ export const getAll = async (query) => {
     LIMIT ${limit}
     OFFSET ${offset}
     `,
-    [`%${search}%`, genre]
+    [`%${search}%`, genre],
   );
 
-  return result.rows;
+  return { totalMovies, movies: result.rows };
 };
 
 export const ByID = async (id) => {
@@ -109,7 +131,7 @@ export const ByID = async (id) => {
     ) r ON true
     WHERE m.movie_id = $1
     `,
-    [id]
+    [id],
   );
 
   return result.rows[0] ?? null;
@@ -128,7 +150,7 @@ export const create = async (body) => {
         VALUES ($1, $2, $3, $4)
         RETURNING movie_id, movie_name, release_year, duration, publisher_id
       `,
-      [body.movie_name, body.release_year, body.duration, body.publisher_id]
+      [body.movie_name, body.release_year, body.duration, body.publisher_id],
     );
 
     const movie = movieResult.rows[0];
@@ -140,7 +162,7 @@ export const create = async (body) => {
             (movie_id, genre_id)
           VALUES ($1, $2)
         `,
-        [movie.movie_id, genreId]
+        [movie.movie_id, genreId],
       );
     }
 
@@ -163,7 +185,7 @@ export const update = async (body, id) => {
       WHERE movie_id = $5
       RETURNING movie_name, release_year, duration, publisher_id
     `,
-    [body.movie_name, body.release_year, body.duration, body.publisher_id, id]
+    [body.movie_name, body.release_year, body.duration, body.publisher_id, id],
   );
 
   return result.rows[0];
@@ -179,7 +201,10 @@ export const deleteMovie = async (id) => {
 
     await client.query(`DELETE FROM ratings WHERE movie_id = $1`, [id]);
 
-    const result = await client.query(`DELETE FROM movies WHERE movie_id = $1`, [id]);
+    const result = await client.query(
+      `DELETE FROM movies WHERE movie_id = $1`,
+      [id],
+    );
 
     await client.query("COMMIT");
 

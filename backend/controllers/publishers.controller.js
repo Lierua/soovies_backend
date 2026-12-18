@@ -65,3 +65,26 @@ export const deletePublisher = async (req, res) => {
     res.sendStatus(404);
   }
 };
+
+export const deletePublishers = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const publisher = await publishersRepository.deleteById(id);
+
+    if (!publisher) {
+      throw new HTTPError(404, "Publisher not found");
+    }
+
+    return res.status(204).send();
+  } catch (error) {
+    if (error.code === "23503") {
+      throw new HTTPError(
+        409,
+        "Cannot delete publisher because it still has movies associated with it",
+      );
+    }
+
+    throw error;
+  }
+});

@@ -6,25 +6,36 @@ export const getAll = async (query) => {
   const offset = (page - 1) * limit;
   const search = query.search || "";
 
-  const result = await pool.query(
+  // Count publishers matching the search
+  const count = await pool.query(
     /*sql*/ `
-      SELECT publisher_id as "id", publisher_name as "Publisher", country
+      SELECT COUNT(*)
       FROM public.publishers
       WHERE publisher_name ILIKE $1
-
-      ORDER BY publisher_id ASC
-
-      LIMIT ${limit}
-      OFFSET ${offset}
-  `,
+    `,
     [`%${search}%`],
   );
 
-  if (!result) {
-    return null;
-  }
+  const totalPublishers = Number(count.rows[0].count);
 
-  return result.rows;
+  const result = await pool.query(
+    /*sql*/ `
+      SELECT
+        publisher_id AS id,
+        publisher_name AS "Publisher",
+        country
+      FROM public.publishers
+
+      WHERE publisher_name ILIKE $1
+
+      ORDER BY publisher_id ASC
+      LIMIT $2
+      OFFSET $3
+    `,
+    [`%${search}%`, limit, offset],
+  );
+
+  return { totalPublishers, publishers: result.rows };
 };
 
 export async function getById(id) {
@@ -85,16 +96,18 @@ export async function update(id, publisher) {
 }
 
 export async function deleteById(id) {
-  const one = await pool.query(
-    /*sql*/
-    `DELETE FROM public.publishers
-        WHERE publisher_id = $1
-       RETURNING publisher_id`,
+  const result = await pool.query(
+    /*sql*/ `
+      DELETE FROM public.publishers
+      WHERE publisher_id = $1
+      RETURNING publisher_id
+    `,
     [id],
   );
-  if (one.rowCount === 0) {
+
+  if (result.rowCount === 0) {
     return null;
-  } else {
-    return one.rows[0];
   }
+
+  return result.rows[0];
 }
