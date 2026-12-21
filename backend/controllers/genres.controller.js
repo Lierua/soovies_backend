@@ -1,18 +1,14 @@
 import * as genresRepository from "../repositories/genres.repository.js";
 
 export const getAllGenres = async (req, res) => {
-  const amount = Number(req.query.amount ?? 10);
-  const page = Number(req.query.page ?? 1);
+  const query = req.query;
+  const genres = await genresRepository.getAll(query);
 
-  if (!Number.isInteger(amount) || !Number.isInteger(page) || amount < 1 || page < 1) {
-    return res.status(400).json({
-      message: "Invalid pagination parameters",
-    });
+  if (!genres) {
+    throw new HTTPError(404, "Not found");
   }
 
-  const genres = await genresRepository.getAll(amount, page);
-
-  return res.status(200).json(genres);
+  res.status(200).json(genres);
 };
 
 export const getSingleGenre = async (req, res) => {
