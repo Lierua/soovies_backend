@@ -138,17 +138,47 @@ export const create = async (body) => {
 };
 
 export const update = async (body, id) => {
-  const result = await pool.query(
-    `
-      UPDATE movies
-      SET movie_name = $1, release_year = $2, duration = $3, publisher_id = $4
-      WHERE movie_id = $5
-      RETURNING movie_name, release_year, duration, publisher_id
-    `,
-    [body.movie_name, body.release_year, body.duration, body.publisher_id, id],
-  );
+  const client = await pool.connect();
 
-  return result.rows[0];
+  try {
+    await client.query("BEGIN");
+
+    const result = await client.query(
+      `
+        UPDATE movies
+        SET movie_name = $1, release_year = $2, duration = $3, publisher_id = $4
+        WHERE movie_id = $5
+        RETURNING movie_name, release_year, duration, publisher_id
+      `,
+      [body.movie_name, body.release_year, body.duration, body.publisher_id, id],
+    );
+
+    if (result.rowCount === 0) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    await client.query("DELETE FROM movie_genres WHERE movie_id = $1", [id]);
+
+    for (const genreId of body.genre_ids) {
+      await client.query(
+        `
+          INSERT INTO movie_genres
+            (movie_id, genre_id)
+          VALUES ($1, $2)
+        `,
+        [id, genreId],
+      );
+    }
+
+    await client.query("COMMIT");
+    return result.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
 export const deleteMovie = async (id) => {
@@ -161,10 +191,7 @@ export const deleteMovie = async (id) => {
 
     await client.query(`DELETE FROM ratings WHERE movie_id = $1`, [id]);
 
-    const result = await client.query(
-      `DELETE FROM movies WHERE movie_id = $1`,
-      [id],
-    );
+    const result = await client.query(`DELETE FROM movies WHERE movie_id = $1`, [id]);
 
     await client.query("COMMIT");
 
