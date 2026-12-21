@@ -1,4 +1,6 @@
 import * as genresRepository from "../repositories/genres.repository.js";
+import GenreDto from "../../dtos/genres.dto.js";
+import asyncHandler from "../../utilityFunctions/asyncHandler.js";
 
 export const getAllGenres = async (req, res) => {
   const amount = Number(req.query.amount ?? 10);
@@ -27,16 +29,10 @@ export const getSingleGenre = async (req, res) => {
   }
 };
 
-export const createGenre = async (req, res) => {
-  const { genre } = req.body ?? {};
+export const createGenre = asyncHandler(async (req, res) => {
+  const validatedBody = GenreDto.parse(req.body);
 
-  if (typeof genre !== "string" || !genre.trim()) {
-    return res.status(400).json({
-      message: "Genre name is required",
-    });
-  }
-
-  const newGenre = await genresRepository.create(genre.trim());
+  const newGenre = await genresRepository.create(validatedBody.genre);
 
   return res.status(201).json(newGenre);
-};
+});

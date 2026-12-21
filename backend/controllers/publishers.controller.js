@@ -28,7 +28,9 @@ export const getSinglePublisher = async (req, res) => {
 export const createPublisher = asyncHandler(async (req, res) => {
   const body = req.body;
 
-  const publisher = await publishersRepository.create(body);
+  const validatedBody = UpdatePublisherDto.parse(body);
+
+  const publisher = await publishersRepository.create(validatedBody);
 
   if (publisher) {
     return res.status(200).json(publisher);

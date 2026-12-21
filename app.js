@@ -1,6 +1,7 @@
 import express from "express";
 import pool from "./db.js";
 import cors from "cors";
+import errorHandler from "./errorhandling/errorhandler.js";
 
 const app = express();
 const port = 3000;
@@ -8,12 +9,9 @@ const port = 3000;
 app.use(express.json());
 
 app.use(cors({ origin: "http://localhost:5173" }));
+
 app.get("/", (req, res) => {
   res.send("Hello World!");
-});
-
-app.listen(port, () => {
-  console.log(`Example app listening on port ${port}`);
 });
 
 ///////// MOVIES BACKEND ////////////
@@ -21,7 +19,7 @@ import moviesRouter from "./backend/routers/movies.router.js";
 
 app.use("/movies", moviesRouter);
 
-///////// PUBLISCHER BACKEND ////////////
+///////// PUBLISHERS BACKEND ////////////
 import publishersRouter from "./backend/routers/publishers.router.js";
 
 app.use("/publishers", publishersRouter);
@@ -35,3 +33,11 @@ app.use("/users", userRouter);
 import genresRouter from "./backend/routers/genres.routers.js";
 
 app.use("/genres", genresRouter);
+
+///////// ERROR HANDLING ////////////
+app.use(errorHandler);
+
+///////// START SERVER ////////////
+app.listen(port, () => {
+  console.log(`Example app listening on port ${port}`);
+});
