@@ -1,10 +1,17 @@
 import pool from "../../db.js";
 
 export const getAll = async (query) => {
-  const page = query.page || 1;
-  const limit = query.amount || 10;
-  const offset = (page - 1) * limit;
   const search = query.search || "";
+
+  // Allowed sorting columns
+  const sortColumns = {
+    user_id: "u.user_id",
+    user_name: "u.user_name",
+    email: "u.email",
+  };
+
+  const sort = sortColumns[query.sort] || "u.user_id";
+  const order = query.order === "ASC" ? "ASC" : "DESC";
 
   const result = await pool.query(
     /*sql*/ `
@@ -33,11 +40,9 @@ export const getAll = async (query) => {
       WHERE u.user_name ILIKE $1
 
       GROUP BY u.user_id
-      ORDER BY u.user_id ASC
-      LIMIT $2
-      OFFSET $3
+      ORDER BY ${sort} ${order}
     `,
-    [`%${search}%`, limit, offset],
+    [`%${search}%`],
   );
 
   return result.rows;

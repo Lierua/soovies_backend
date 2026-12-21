@@ -1,8 +1,9 @@
 import pool from "../../db.js";
 
-export const getAll = async (amount = 10, page = 1) => {
-  const offset = (page - 1) * amount;
-
+export const getAll = async (query) => {
+  const page = Number(query.page) || 1;
+  const limit = Number(query.amount) || null;
+  const offset = (page - 1) * limit;
   const result = await pool.query(
     /*sql*/ `
       SELECT
@@ -12,7 +13,7 @@ export const getAll = async (amount = 10, page = 1) => {
       ORDER BY genre_id ASC
       LIMIT $1 OFFSET $2
     `,
-    [amount, offset],
+    [limit, offset],
   );
 
   return result.rows;

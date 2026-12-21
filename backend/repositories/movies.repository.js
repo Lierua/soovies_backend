@@ -1,12 +1,23 @@
 import pool from "../../db.js";
 
 export const getAll = async (query) => {
-  const page = Math.max(parseInt(query.page, 10) || 1, 1);
-  const limit = Math.min(Math.max(parseInt(query.amount, 10) || 10, 1), 100);
+  const page = Number(query.page) || 1;
+  const limit = Number(query.amount) || null;
   const offset = (page - 1) * limit;
-  const order = query.order ? "ASC" : "DESC";
   const search = query.search || "";
   const genre = query.genre ? Number(query.genre) : null;
+
+  const sortColumns = {
+    movie_name: "movies.movie_name",
+    publisher_name: "publishers.publisher_name",
+    release_year: "movies.release_year",
+    duration: "movies.duration",
+    avg_rating: "rating_data.avg_rating",
+  };
+
+  const sort = sortColumns[query.sort] || "movies.movie_name";
+
+  const order = query.order === "ASC" ? "ASC" : "DESC";
 
   const result = await pool.query(
     `
@@ -48,7 +59,7 @@ export const getAll = async (query) => {
             AND movie_genres.genre_id = $2
         )
       )
-    ORDER BY movies.movie_name ${order}
+    ORDER BY ${sort} ${order}
     LIMIT $3
     OFFSET $4
     `,

@@ -1,10 +1,17 @@
 import pool from "../../db.js";
 
 export const getAll = async (query) => {
-  const page = query.page || 1;
-  const limit = query.amount || 10;
-  const offset = (page - 1) * limit;
   const search = query.search || "";
+
+  // Allowed sorting columns
+  const sortColumns = {
+    publisher_id: "publisher_id",
+    publisher_name: "publisher_name",
+    country: "country",
+  };
+
+  const sort = sortColumns[query.sort] || "publisher_id";
+  const order = query.order === "ASC" ? "ASC" : "DESC";
 
   const result = await pool.query(
     /*sql*/ `
@@ -16,56 +23,13 @@ export const getAll = async (query) => {
 
       WHERE publisher_name ILIKE $1
 
-      ORDER BY publisher_id ASC
-      LIMIT $2
-      OFFSET $3
+      ORDER BY ${sort} ${order}
     `,
-    [`%${search}%`, limit, offset],
+    [`%${search}%`],
   );
 
   return result.rows;
 };
-
-export async function getById(id) {
-  const one = await pool.query(
-    /*sql*/ `
-    SELECT p.publisher_id AS "id",p.publisher_name AS "publisher", p.country, 
-    COALESCE(
-      json_agg(DISTINCT  jsonb_build_object('id',m.movie_id,'movie',m.movie_name,
-        'release_year',m.release_year
-      ))
-      FILTER (WHERE m.movie_id IS NOT NULL),
-      '[]'::json
-    ) AS "movies"
-    FROM public.publishers p
-    LEFT JOIN public.movies m ON p.publisher_id = m.publisher_id
-    WHERE p.publisher_id = $1
-    GROUP BY p.publisher_id, p.country`,
-    [id],
-  );
-
-  if (one.rowCount === 0) {
-    return null;
-  } else {
-    return one.rows;
-  }
-}
-
-export async function create(data) {
-  const one = await pool.query(
-    /*sql*/
-    `INSERT INTO public.publishers
-        (publisher_name,country)
-       VALUES ($1, $2)
-       RETURNING *;`,
-    [data.publisher_name, data.country],
-  );
-  if (one.rowCount === 0) {
-    return null;
-  } else {
-    return one.rows[0];
-  }
-}
 
 export async function update(id, publisher) {
   const one = await pool.query(
